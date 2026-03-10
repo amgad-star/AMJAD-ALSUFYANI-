@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+	<title>Amjad Ultimate Wallet v8</title>
+
+	<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+	<style>
+		:root{
+			--bg:#f8fafc;
+			--card:#ffffff;
+			--text:#0f172a;
+			--muted:#64748b;
+			--border:#e2e8f0;
+
+			--primary:#059669;
+			--primary2:#10b981;
+			--accent:#f59e0b;
+			--danger:#e11d48;
+			--debt:#4f46e5;
+
+			--radius:24px;
+			--shadow:0 10px 30px rgba(0,0,0,0.06);
+		}
+		[data-theme="dark"]{
+			--bg:#020617;
+			--card:#0f172a;
+			--text:#f1f5f9;
+			--muted:#94a3b8;
+			--border:#1e293b;
+
+			--shadow:0 18px 40px rgba(0,0,0,0.35);
+		}
+
+		*{ box-sizing:border-box; font-family:'Tajawal',sans-serif; -webkit-tap-highlight-color:transparent; }
+		body{
+			margin:0;
+			background: radial-gradient(900px 500px at 20% 0%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 60%),
+						radial-gradient(800px 420px at 90% 10%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%),
+						var(--bg);
+			color:var(--text);
+			transition:.25s;
+			padding-bottom:110px;
+		}
+
+		/* Lock */
+		#lock-screen{
+			position:fixed; inset:0; z-index:9999;
+			display:flex; align-items:center; justify-content:center;
+			padding:20px;
+			background: radial-gradient(900px 500px at 20% 0%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 60%),
+						radial-gradient(800px 420px at 90% 10%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 60%),
+						var(--bg);
+		}
+		.lock-card{
+			width:min(420px, 92vw);
+			background:color-mix(in oklab, var(--card) 92%, transparent);
+			border:1px solid var(--border);
+			border-radius:22px;
+			box-shadow:var(--shadow);
+			padding:18px;
+			backdrop-filter: blur(14px);
+		}
+		.pin-input{
+			width:100%;
+			padding:15px;
+			border-radius:15px;
+			border:2px solid var(--border);
+			text-align:center;
+			font-size:24px;
+			letter-spacing:10px;
+			margin:12px 0;
+			outline:none;
+			background:var(--card);
+			color:var(--text);
+		}
+		.shake{ animation: shake .35s; }
+		@keyframes shake{
+			0%{ transform:translateX(0); }
+			25%{ transform:translateX(8px); }
+			50%{ transform:translateX(-8px); }
+			75%{ transform:translateX(6px); }
+			100%{ transform:translateX(0); }
+		}
+
+		.container{ max-width:480px; margin:0 auto; padding:15px; display:none; }
+
+		.main-card{
+			background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+			color:#fff;
+			padding:22px;
+			border-radius:var(--radius);
+			box-shadow:0 20px 40px rgba(5,150,105,0.22);
+			margin-bottom:16px;
+			position:relative;
+			overflow:hidden;
+		}
+		.main-card::before{
+			content:"";
+			position:absolute;
+			top:-80px; right:-80px;
+			width:220px; height:220px;
+			background:rgba(255,255,255,0.14);
+			border-radius:50%;
+		}
+
+		.card{
+			background:var(--card);
+			border-radius:18px;
+			padding:18px;
+			box-shadow:var(--shadow);
+			border:1px solid var(--border);
+			margin-bottom:12px;
+		}
+
+		.btn{
+			border:none;
+			border-radius:15px;
+			padding:12px;
+			font-weight:800;
+			cursor:pointer;
+			width:100%;
+			display:flex;
+			align-items:center;
+			justify-content:center;
+			gap:8px;
+			transition:.15s;
+			user-select:none;
+		}
+		.btn:active{ transform:scale(0.985); }
+		.btn-primary{ background:linear-gradient(135deg,var(--primary),var(--primary2)); color:#fff; }
+		.btn-outline{ background:var(--card); border:1px solid var(--border); color:var(--text); }
+
+		.btn-icon{
+			width:44px; height:44px; padding:0;
+			border-radius:14px;
+		}
+
+		/* hide saving active */
+		#hideSavingBtn.active{
+			border:none;
+			background:linear-gradient(135deg,var(--primary),var(--primary2));
+			color:#052412;
+		}
+
+		input, select{
+			width:100%;
+			padding:12px;
+			border:2px solid var(--border);
+			border-radius:12px;
+			background:color-mix(in oklab, var(--bg) 85%, var(--card));
+			color:var(--text);
+			margin-bottom:10px;
+			outline:none;
+		}
+		input:focus, select:focus{ border-color:color-mix(in oklab, var(--primary) 60%, var(--border)); }
+
+		.progress-bar{
+			height:8px; background:color-mix(in oklab, var(--border) 40%, transparent);
+			border-radius:10px; margin:10px 0; overflow:hidden;
+		}
+		.progress-fill{ height:100%; width:0%; transition:.5s; background:var(--debt); }
+
+		.nav-hub{
+			position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+			width:92%; max-width:420px;
+			background:color-mix(in oklab, var(--card) 88%, transparent);
+			backdrop-filter: blur(16px);
+			border-radius:25px;
+			display:flex; justify-content:space-around;
+			padding:12px;
+			box-shadow:0 14px 34px rgba(0,0,0,0.12);
+			border:1px solid var(--border);
+			z-index:1000;
+		}
+		.nav-link{
+			color:var(--muted);
+			text-decoration:none;
+			display:flex;
+			flex-direction:column;
+			align-items:center;
+			font-size:11px;
+			font-weight:800;
+			gap:4px;
+			padding:6px 10px;
+			border-radius:14px;
+		}
+		.nav-link.active{
+			color:var(--primary);
+			background:color-mix(in oklab, var(--primary) 10%, transparent);
+		}
+
+		.tx-item{
+			display:flex;
+			align-items:center;
+			justify-content:space-between;
+			padding:12px;
+			background:var(--card);
+			border-radius:15px;
+			margin-bottom:8px;
+			border:1px solid var(--border);
+		}
+		.muted{ color:var(--muted); font-size:12px; }
+		.ghost-blur{ filter:blur(8px); transition:.2s; }
+		.no-ghost .ghost-blur{ filter:blur(0); }
+
+		.row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+
+		.toast{
+			position:fixed; left:50%; bottom:100px; transform:translateX(-50%);
+			background:rgba(15,23,42,0.92);
+			color:#fff;
+			padding:10px 14px;
+			border-radius:12px;
+			font-size:13px;
+			z-index:5000;
+			opacity:0;
+			pointer-events:none;
+			transition:.22s;
+			max-width:min(92vw, 520px);
+			text-align:center;
+		}
+		.toast.show{ opacity:1; }
+
+		@media print{
+			#lock-screen, .nav-hub, .no-print{ display:none !important; }
+			body{ background:white !important; }
+			.card{ box-shadow:none !important; }
+		}
+	</style>
+</head>
+
+<body class="no-ghost">
+	<!-- LOCK -->
+	<div id="lock-screen" class="no-print">
+		<div class="lock-card" id="lockCard">
+			<div class="row">
+				<div style="display:flex; align-items:center; gap:10px;">
+					<div style="font-size:42px;">🛡️</div>
+					<div>
+						<div style="font-weight:900; font-size:18px; color:var(--primary);">AMJAD SECURE</div>
+						<div class="muted">أدخل PIN لفتح المحفظة</div>
+					</div>
+				</div>
+				<button class="btn btn-outline btn-icon" onclick="toggleTheme()" title="الوضع الليلي">🌙</button>
+			</div>
+
+			<input type="password" id="pin-field" class="pin-input" inputmode="numeric" maxlength="8" placeholder="••••">
+			<button class="btn btn-primary" onclick="unlock()">فتح المحفظة</button>
+
+			<div id="lock-hint" class="muted" style="margin-top:10px;">PIN الافتراضي أول مرة: 1234 (غيّره من الإعدادات)</div>
+		</div>
+	</div>
+
+	<div class="container" id="main-app">
+		<div class="row" style="margin-bottom:14px;">
+			<b style="font-size:18px;">نظام أمجد المالي 💎</b>
+			<div style="display:flex; gap:8px;">
+				<button class="btn btn-outline btn-icon" id="hideSavingBtn" onclick="toggleHideSaving()" title="إخفاء/إظهار الادخار">🐷</button>
+				<button class="btn btn-outline btn-icon" onclick="toggleGhost()" title="إخفاء الأرقام">👁️</button>
+				<button class="btn btn-outline btn-icon" onclick="toggleTheme()" title="الوضع الليلي">🌙</button>
+			</div>
+		</div>
+
+		<div class="main-card">
+			<div class="row" style="opacity:.92; font-size:12px;">
+				<span>الرصيد المتاح</span>
+				<span onclick="editBalance()" style="cursor:pointer; background:rgba(255,255,255,0.2); padding:3px 10px; border-radius:10px;">✏️ تعديل</span>
+			</div>
+
+			<h1 id="total-val" class="ghost-blur" style="font-size:35px; margin:10px 0;">0.00 SAR</h1>
+
+			<div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+				<div style="background:rgba(255,255,255,0.15); padding:10px; border-radius:12px; text-align:center;">
+					<small style="font-size:10px;">مصاريف اليوم</small>
+					<div id="today-spent" class="ghost-blur" style="font-weight:900;">0</div>
+				</div>
+				<div style="background:rgba(255,255,255,0.15); padding:10px; border-radius:12px; text-align:center;">
+					<small style="font-size:10px;">الديون</small>
+					<div id="debt-val" class="ghost-blur" style="font-weight:900;">0</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- HOME -->
+		<div id="p-home" class="page">
+			<div class="card">
+				<b>إضافة مصروف 📝</b>
+				<div style="height:10px;"></div>
+
+				<input id="in-n" placeholder="اسم المصروف">
+				<div style="display:flex; gap:8px;">
+					<input id="in-a" type="number" placeholder="المبلغ">
+					<select id="in-c">
+						<option value="🍔">طعام</option>
+						<option value="🚗">مواصلات</option>
+						<option value="🛍️">تسوق</option>
+						<option value="⚡">فواتير</option>
+						<option value="🐷">ادخار</option>
+					</select>
+				</div>
+				<button class="btn btn-primary" onclick="add()">حفظ العملية ✨</button>
+
+				<div class="row" style="margin-top:10px;">
+					<button class="btn btn-outline" style="width:48%;" onclick="printMonthlyReport()">🖨️ تقرير الشهر</button>
+					<button class="btn btn-outline" style="width:48%;" onclick="nav('analytics', document.querySelectorAll('.nav-link')[1])">📊 التحليل</button>
+				</div>
+			</div>
+
+			<div id="list-history"></div>
+		</div>
+
+		<!-- ANALYTICS -->
+		<div id="p-analytics" class="page" style="display:none;">
+			<div class="card">
+				<b style="display:block; text-align:center; margin-bottom:15px;">📊 توزيع المصاريف</b>
+				<canvas id="myChart" style="max-height: 260px;"></canvas>
+				<div class="muted" style="margin-top:10px; text-align:center;">
+					لن تظهر عمليات 🐷 عند تفعيل إخفاء الادخار.
+				</div>
+			</div>
+		</div>
+
+		<!-- DEBT -->
+		<div id="p-debt" class="page" style="display:none;">
+			<div class="card">
+				<b>مديونية جديدة 💸</b>
+				<div style="height:10px;"></div>
+				<input id="db-p" placeholder="اسم الدائن">
+				<input id="db-t" type="number" placeholder="المبلغ">
+				<button class="btn btn-primary" style="background:linear-gradient(135deg,var(--debt), color-mix(in oklab, var(--debt) 70%, transparent));" onclick="addDebt()">حفظ الدين</button>
+			</div>
+			<div id="list-debt"></div>
+		</div>
+
+		<!-- SETTINGS -->
+		<div id="p-settings" class="page" style="display:none;">
+			<div class="card">
+				<b>قفل التطبيق 🔒</b>
+				<div style="height:10px;"></div>
+
+				<div class="muted">مدة القفل التلقائي (ثواني)</div>
+				<select id="autoLockSelect">
+					<option value="60">60</option>
+					<option value="120">120</option>
+					<option value="300">300</option>
+				</select>
+				<button class="btn btn-outline" onclick="saveAutoLock()">حفظ المدة</button>
+
+				<div style="height:14px;"></div>
+				<div class="muted">تغيير PIN (4-8 أرقام)</div>
+				<input id="new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN جديد">
+				<button class="btn btn-outline" onclick="changePin()">تحديث الرمز</button>
+			</div>
+
+			<div class="card">
+				<b>التقارير 📑</b>
+				<div style="height:10px;"></div>
+				<button class="btn btn-outline" onclick="printMonthlyReport()">طباعة تقرير الشهر</button>
+				<button class="btn btn-outline" onclick="exportData()">💾 نسخة احتياطية JSON</button>
+			</div>
+		</div>
+	</div>
+
+	<nav class="nav-hub no-print" id="nav-bar" style="display:none;">
+		<a href="javascript:void(0)" class="nav-link active" onclick="nav('home', this)">🏠<span>الرئيسية</span></a>
+		<a href="javascript:void(0)" class="nav-link" onclick="nav('analytics', this)">📊<span>التحليل</span></a>
+		<a href="javascript:void(0)" class="nav-link" onclick="nav('debt', this)">💸<span>الديون</span></a>
+		<a href="javascript:void(0)" class="nav-link" onclick="nav('settings', this)">⚙️<span>إعدادات</span></a>
+	</nav>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+		const DB_KEY = "amjad_master_v8";
+		const PREF_KEY = "amjad_master_v8_prefs";
+
+		let db = safeParse(localStorage.getItem(DB_KEY), { pinHash:"", balance:5000, entries:[], debts:[] });
+		let prefs = safeParse(localStorage.getItem(PREF_KEY), { theme:"", ghostOff:true, hideSaving:false, autoLockSeconds:120 });
+
+		let myChart = null;
+
+		let isUnlocked = false;
+		let lastActivityMs = Date.now();
+		let autoLockSeconds = Number(prefs.autoLockSeconds || 120);
+
+		function safeParse(raw, fallback){
+			try{ return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback)); }
+			catch{ return JSON.parse(JSON.stringify(fallback)); }
+		}
+
+		function toast(msg){
+			const el = document.getElementById("toast");
+			el.textContent = msg;
+			el.classList.add("show");
+			setTimeout(()=>el.classList.remove("show"), 1700);
+		}
+
+		function save(){
+			localStorage.setItem(DB_KEY, JSON.stringify(db));
+			render();
+		}
+
+		function savePrefs(){
+			localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+		}
+
+		function isPinValid(pin){ return /^\d{4,8}$/.test(pin || ""); }
+
+		async function sha256(text){
+			const enc = new TextEncoder().encode(text);
+			const hashBuf = await crypto.subtle.digest("SHA-256", enc);
+			const hashArr = Array.from(new Uint8Array(hashBuf));
+			return hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
+		}
+
+		function fmt(v){
+			const n = Number(v || 0);
+			try{ return new Intl.NumberFormat("ar-SA",{ maximumFractionDigits:2 }).format(n); }
+			catch{ return n.toFixed(2); }
+		}
+
+		function todayAr(){ return new Date().toLocaleDateString('ar-SA'); }
+		function thisMonthKey(){ return new Date().toISOString().slice(0,7); }
+
+		function entryMonthKey(e){
+			if(e.iso) return String(e.iso).slice(0,7);
+			const d = new Date(e.d);
+			return isFinite(d) ? d.toISOString().slice(0,7) : "";
+		}
+
+		function applyTheme(){
+			document.body.setAttribute("data-theme", prefs.theme || "");
+		}
+
+		function applyGhost(){
+			document.body.classList.toggle("no-ghost", !!prefs.ghostOff);
+		}
+
+		function updateHideSavingBtn(){
+			const b = document.getElementById("hideSavingBtn");
+			if(!b) return;
+			b.classList.toggle("active", !!prefs.hideSaving);
+		}
+
+		function markActivity(){ lastActivityMs = Date.now(); }
+
+		setInterval(()=>{
+			if(!isUnlocked) return;
+			const idle = (Date.now() - lastActivityMs) / 1000;
+			if(idle >= autoLockSeconds) lock("تم القفل تلقائياً بعد عدم النشاط");
+		}, 1000);
+
+		["click","keydown","touchstart","scroll"].forEach(ev=>{
+			document.addEventListener(ev, ()=>{ if(isUnlocked) markActivity(); }, { passive:true });
+		});
+
+		document.addEventListener("visibilitychange", ()=>{
+			if(document.hidden && isUnlocked) lock("تم القفل عند ترك التطبيق");
+		});
+
+		function lock(msg){
+			isUnlocked = false;
+			document.getElementById("lock-screen").style.display = "flex";
+			document.getElementById("main-app").style.display = "none";
+			document.getElementById("nav-bar").style.display = "none";
+			document.getElementById("pin-field").value = "";
+			document.getElementById("lock-hint").textContent = msg || "";
+		}
+
+		function unlockSuccess(){
+			isUnlocked = true;
+			markActivity();
+			document.getElementById("lock-screen").style.display = "none";
+			document.getElementById("main-app").style.display = "block";
+			document.getElementById("nav-bar").style.display = "flex";
+			render();
+		}
+
+		async function unlock(){
+			const pin = (document.getElementById("pin-field").value || "").trim();
+			const lockCard = document.getElementById("lockCard");
+
+			if(!db.pinHash){
+				db.pinHash = await sha256("1234");
+				localStorage.setItem(DB_KEY, JSON.stringify(db));
+			}
+
+			if(!isPinValid(pin)){
+				lockCard.classList.remove("shake"); void lockCard.offsetWidth; lockCard.classList.add("shake");
+				document.getElementById("lock-hint").textContent = "PIN لازم 4-8 أرقام";
+				return;
+			}
+
+			const h = await sha256(pin);
+			if(h !== db.pinHash){
+				lockCard.classList.remove("shake"); void lockCard.offsetWidth; lockCard.classList.add("shake");
+				document.getElementById("lock-hint").textContent = "PIN غير صحيح";
+				return;
+			}
+
+			unlockSuccess();
+			toast("تم تسجيل الدخول");
+		}
+
+		function toggleTheme(){
+			prefs.theme = (document.body.getAttribute("data-theme") === "dark") ? "" : "dark";
+			savePrefs();
+			applyTheme();
+			if(getComputedStyle(document.getElementById("p-analytics")).display !== "none") updateChart();
+		}
+
+		function toggleGhost(){
+			prefs.ghostOff = !prefs.ghostOff;
+			savePrefs();
+			applyGhost();
+		}
+
+		function toggleHideSaving(){
+			prefs.hideSaving = !prefs.hideSaving;
+			savePrefs();
+			updateHideSavingBtn();
+			render();
+			toast(prefs.hideSaving ? "تم إخفاء الادخار" : "تم إظهار الادخار");
+		}
+
+		function saveAutoLock(){
+			const v = parseInt(document.getElementById("autoLockSelect").value || "120", 10);
+			if(![60,120,300].includes(v)) return;
+			autoLockSeconds = v;
+			prefs.autoLockSeconds = v;
+			savePrefs();
+			toast("تم حفظ مدة القفل");
+		}
+
+		async function changePin(){
+			const p = (document.getElementById("new-pin").value || "").trim();
+			if(!isPinValid(p)){
+				toast("PIN لازم 4-8 أرقام");
+				return;
+			}
+			db.pinHash = await sha256(p);
+			document.getElementById("new-pin").value = "";
+			save();
+			toast("تم تغيير PIN");
+		}
+
+		function editBalance(){
+			const v = prompt("أدخل الرصيد الجديد:", db.balance);
+			if(v === null) return;
+			const n = Number(v);
+			if(!isFinite(n)) return;
+			db.balance = n;
+			save();
+		}
+
+		function add(){
+			const n = (document.getElementById("in-n").value || "").trim();
+			const a = Number(document.getElementById("in-a").value || 0);
+			const c = document.getElementById("in-c").value;
+
+			if(!n || !isFinite(a) || a <= 0) return;
+
+			const now = new Date();
+			db.entries.push({
+				id: Date.now(),
+				n, a, c,
+				d: now.toLocaleDateString('ar-SA'),
+				t: now.toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'}),
+				iso: now.toISOString()
+			});
+
+			document.getElementById("in-n").value = "";
+			document.getElementById("in-a").value = "";
+			save();
+			toast("تم حفظ العملية");
+		}
+
+		function addDebt(){
+			const p = (document.getElementById("db-p").value || "").trim();
+			const t = Number(document.getElementById("db-t").value || 0);
+			if(!p || !isFinite(t) || t <= 0) return;
+
+			db.debts.push({ id: Date.now(), p, t, paid: 0 });
+			document.getElementById("db-p").value = "";
+			document.getElementById("db-t").value = "";
+			save();
+			toast("تم حفظ الدين");
+		}
+
+		function settle(id){
+			const val = prompt("المبلغ المدفوع:");
+			if(val === null) return;
+			const pay = Number(val);
+			if(!isFinite(pay) || pay <= 0) return;
+
+			const d = db.debts.find(i => i.id === id);
+			if(!d) return;
+			d.paid += pay;
+
+			if(d.paid >= d.t){
+				db.debts = db.debts.filter(i => i.id !== id);
+				toast("تم إغلاق الدين");
+			}else{
+				toast("تم تسجيل الدفعة");
+			}
+			save();
+		}
+
+		function exportData(){
+			const blob = new Blob([JSON.stringify(db, null, 2)], { type:"application/json" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = "amjad_master_v8_backup.json";
+			a.click();
+			URL.revokeObjectURL(url);
+		}
+
+		function nav(p, el){
+			document.querySelectorAll(".page").forEach(pg => pg.style.display = "none");
+			document.getElementById("p-"+p).style.display = "block";
+			document.querySelectorAll(".nav-link").forEach(n => n.classList.remove("active"));
+			el.classList.add("active");
+			window.scrollTo({ top: 0, behavior: "smooth" });
+			if(p === "analytics") updateChart();
+		}
+
+		function updateChart(){
+			const cats = { "طعام":0, "مواصلات":0, "تسوق":0, "فواتير":0, "ادخار":0 };
+			const map = { "🍔":"طعام", "🚗":"مواصلات", "🛍️":"تسوق", "⚡":"فواتير", "🐷":"ادخار" };
+
+			db.entries.forEach(e=>{
+				if(prefs.hideSaving && e.c === "🐷") return;
+				const k = map[e.c];
+				if(k) cats[k] += Number(e.a||0);
+			});
+
+			const ctx = document.getElementById("myChart").getContext("2d");
+			if(myChart) myChart.destroy();
+
+			const labels = Object.keys(cats).filter(k => cats[k] > 0);
+			const values = labels.map(k => cats[k]);
+
+			myChart = new Chart(ctx, {
+				type:"doughnut",
+				data:{
+					labels,
+					datasets:[{
+						data: values,
+						backgroundColor:["#10b981","#f59e0b","#3b82f6","#ef4444","#64748b"],
+						borderWidth:0
+					}]
+				},
+				options:{
+					plugins:{ legend:{ position:"bottom" } },
+					responsive:true,
+					maintainAspectRatio:true
+				}
+			});
+		}
+
+		function printMonthlyReport(){
+			const mk = thisMonthKey();
+			const list = db.entries
+				.filter(e => entryMonthKey(e) === mk)
+				.filter(e => !(prefs.hideSaving && e.c === "🐷"));
+
+			const total = list.reduce((s,e)=> s + Number(e.a||0), 0);
+
+			const html =
+`<html dir="rtl"><head><meta charset="utf-8"><title>تقرير الشهر</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+body{font-family:Tajawal, Arial; padding:24px; color:#111;}
+.muted{color:#666; font-size:12px;}
+table{width:100%; border-collapse:collapse; margin-top:12px;}
+th,td{border:1px solid #ddd; padding:10px; text-align:right; font-size:13px;}
+th{background:#f7f7f7;}
+</style></head><body>
+<h2>📄 تقرير الشهر</h2>
+<div class="muted">الشهر: ${mk} — تاريخ الطباعة: ${new Date().toLocaleString('ar-SA')}</div>
+<h3 style="margin-top:14px;">الإجمالي: ${fmt(total)} SAR</h3>
+<table>
+<tr><th>التاريخ</th><th>الوقت</th><th>العملية</th><th>التصنيف</th><th>المبلغ</th></tr>
+${list.slice().reverse().map(i=>`
+<tr>
+<td>${i.d||""}</td>
+<td>${i.t||""}</td>
+<td>${(i.n||"")}</td>
+<td>${(i.c||"")}</td>
+<td>${fmt(i.a)} SAR</td>
+</tr>
+`).join("")}
+</table>
+<script>window.onload=()=>window.print();<\/script>
+</body></html>`;
+
+			const win = window.open("", "_blank");
+			win.document.open();
+			win.document.write(html);
+			win.document.close();
+		}
+
+		function render(){
+			const today = todayAr();
+			const entriesForTotals = db.entries.filter(e => !(prefs.hideSaving && e.c === "🐷"));
+			const tExp = entriesForTotals.reduce((s, i) => s + Number(i.a||0), 0);
+
+			const tToday = entriesForTotals
+				.filter(i => i.d === today)
+				.reduce((s, i) => s + Number(i.a||0), 0);
+
+			const debtTotal = db.debts.reduce((s,i)=> s + Math.max(0, Number(i.t||0)-Number(i.paid||0)), 0);
+
+			document.getElementById("total-val").innerText = (Number(db.balance||0) - tExp).toFixed(2) + " SAR";
+			document.getElementById("today-spent").innerText = fmt(tToday) + " SAR";
+			document.getElementById("debt-val").innerText = fmt(debtTotal) + " SAR";
+
+			document.getElementById("list-history").innerHTML = entriesForTotals.slice().reverse().map(i => `
+				<div class="tx-item">
+					<span>
+						${i.c} ${i.n}<br>
+						<small class="muted">${i.d}${i.t ? " | "+i.t : ""}</small>
+					</span>
+					<b class="ghost-blur" style="color:var(--danger)">-${fmt(i.a)} SAR</b>
+				</div>
+			`).join("");
+
+			document.getElementById("list-debt").innerHTML = db.debts.map(i => {
+				const rem = Math.max(0, Number(i.t||0) - Number(i.paid||0));
+				const pct = Math.max(0, Math.min(100, (Number(i.paid||0)/Math.max(1,Number(i.t||0)))*100));
+				return `
+					<div class="card">
+						<div class="row">
+							<b>👤 ${i.p}</b>
+							<b class="ghost-blur" style="color:var(--debt)">${fmt(rem)} SAR</b>
+						</div>
+						<div class="progress-bar">
+							<div class="progress-fill" style="width:${pct}%;"></div>
+						</div>
+						<button class="btn btn-outline" onclick="settle(${i.id})">تسديد جزء</button>
+					</div>
+				`;
+			}).join("");
+
+			const sel = document.getElementById("autoLockSelect");
+			if(sel) sel.value = String(autoLockSeconds);
+			updateHideSavingBtn();
+		}
+
+		(function init(){
+			applyTheme();
+			applyGhost();
+			updateHideSavingBtn();
+
+			document.getElementById("main-app").style.display = "none";
+			document.getElementById("nav-bar").style.display = "none";
+			document.getElementById("lock-screen").style.display = "flex";
+
+			document.getElementById("p-home").style.display = "block";
+			document.getElementById("autoLockSelect").value = String(autoLockSeconds);
+		})();
+	</script>
+</body>
+</html>
